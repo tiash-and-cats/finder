@@ -1,3 +1,9 @@
+```{warning}
+The Find4U CLI has been discontinued and is no longer maintained.
+
+More information is available <a href="/docs/dev/find4u-cli/deprecated.html">here</a>.
+```
+
 # Properties
 
 The Find4U CLI searches for a configuration file called `find4u.config.json` which describes what tools to expose to the agent. This file is documented here.

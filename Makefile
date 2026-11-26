@@ -61,16 +61,6 @@ deps:
 		npm init --init-type module -y; \
 		npm install --no-package-lock zod commander; \
 	fi
-	@if [ ! -d find4u/cli/node_modules ] && [ -d find4u/cli/ink-app/src ]; then \
-		echo installing Find4U CLI JavaScript deps; \
-		cd find4u/cli; \
-		npm install; \
-	fi
-	@if [ ! -d find4u/cli/ink-app/node_modules ] && [ -d find4u/cli/ink-app/src ]; then \
-		echo installing more Find4U CLI JavaScript deps; \
-		cd find4u/cli/ink-app; \
-		npm install; \
-	fi
 	@if [ ! -d find4u/web/node_modules ]; then \
 		echo installing Find4U Web deps; \
 		cd find4u/web; \
@@ -80,6 +70,10 @@ deps:
 # Migrate Finder database.
 build-finder-db:
 	cd finder_proj && .$(VENV_BIN)/python manage.py migrate
+
+# Collect Finder static files.
+build-finder-static:
+	cd finder_proj && .$(VENV_BIN)/python manage.py collectstatic --noinput
 
 # Build Find4U static files.
 build-find4u:
@@ -100,9 +94,10 @@ build-finder_buildinfo:
 #
 # NOTE: This rule uses `'make deps'` to install dependencies before running.
 #
-# This runs `'make build-finder-db'`, `'make build-find4u'`, `'make build-docs'`,
-# and `'make build-finder_buildinfo'`.
-build: deps build-finder-db build-find4u build-docs build-finder_buildinfo
+# This runs `'make build-finder-db'`, `'make build-finder-static'`,
+# `'make build-find4u'`, `'make build-docs'`, and 
+# `'make build-finder_buildinfo'`.
+build: deps build-finder-db build-finder-static build-find4u build-docs build-finder_buildinfo
 
 # Start the production server.
 #

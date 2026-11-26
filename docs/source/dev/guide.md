@@ -11,7 +11,7 @@ make
 with:
 
 - Node.js 26
-- Python 3.14
+- Python 3.15
 - GMake
 
 installed. This will start the web server.

@@ -1,4 +1,4 @@
-FROM python:3.14-slim AS finder-base
+FROM python:3.15-slim AS finder-base
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y build-essential curl make supervisor \

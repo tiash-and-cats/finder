@@ -10,33 +10,36 @@ designed to BE the reverse proxy.
 
 This script was not designed to be run directly. Please run it
 using make.
+
+Loggers:
+    - make: Main logger used for most things.
+    - make.nextjs: Logger used to show output from Next.js subprocess.
+                   (stdout = INFO, stderr = ERROR)
+    - make.redir: Logger used by the small redirect server started
+                  when serving HTTPS on port 443.
 """
-import shutil
-import signal
-import subprocess
 import sys
 import os
 import logging
-import http
-import httpx
-import traceback
 import textwrap
 import threading
-import math
 import time
 import platform
-import aiofiles
 import uvicorn
-
-from webob import Response
-from wsgiref import util
+import httpx
+import asyncio
+import http
+import shutil
 from servestatic import ServeStaticASGI
 from asgiref.wsgi import WsgiToAsgi
+from webob import Response
+from http.server import BaseHTTPRequestHandler, HTTPServer
+lazy import traceback
+lazy import cgitb
+lazy from urllib.parse import urlencode
 
 import finder_buildinfo
 from status import Status, create_app as create_status_app
-
-import asyncio
 
 NO_COLOR = bool(os.environ.get("NO_COLOR") or not sys.stdout.isatty())
 
@@ -205,13 +208,9 @@ class ReverseProxy:
             What do I do?
         </h2>
         <p>
-            You can report this bug
-            <a href="https://github.com/tiash-and-cats/finder/issues/new">
-                here</a>
-            if you have a GitHub account. If you don't, then sorry to
-            say, but you can't. Hopefully we'll have anonymous bug
-            reports someday. Anyway, until then, you'll have to just
-            go about your day and pretend nothing happened.
+            You can report this bug <a href="%(bug_url)s">here</a>.
+            Then you'll have to just go about your day and pretend
+            nothing happened until the bug is fixed.
         </p>
 
         <h2>I crave more technical information...</h2>
@@ -514,14 +513,35 @@ class ReverseProxy:
         HTML stack trace and traceback.format_exception to render
         a stack trace to copy-paste.
         """
-        import cgitb
-        
         if "finder.statuspage_set_service" in scope["extensions"]:
             await send({
                 "type": "finder.set_exception",
                 "exc": e
             })
         
+        raw_tb = "".join(traceback.format_exception(e))
+        bug_url = \
+            "https://docs.google.com/forms/d/e/" \
+            "1FAIpQLScGi61zgSvsaZojSyZwrLO1KkDZoj5RlNeuZ3ZMiGiCmw-CIw" \
+            "/viewform?" + \
+            urlencode({
+                # Q. Enter the URL you saw in your browser's address bar.
+                "entry.1629393010": (
+                    scope.get("scheme", "http") + "://" +
+                    dict(scope["headers"]).get(b"host", b"localhost")
+                                          .decode("utf-8", errors="replace") +
+                    scope.get("path", "/") +
+                    (
+                        "?" + qs.decode("utf-8", errors="replace")
+                        if (qs := scope.get("query_string", b""))
+                        else ""
+                    )
+                ),
+                
+                # Q. Was there a traceback? If so, paste it here.
+                "entry.1690189868": raw_tb
+            }, doseq=True)
+            
         await send({
             "type": "http.response.start",
             "status": 500,
@@ -531,7 +551,8 @@ class ReverseProxy:
             "type": "http.response.body",
             "body": (ReverseProxy.CATASTROPHIC_ERROR_PAGE % {
                 "cgitb": cgitb.html((type(e), e, e.__traceback__)),
-                "raw": "".join(traceback.format_exception(e))
+                "raw": raw_tb,
+                "bug_url": bug_url
             }).encode("utf-8"),
             "more_body": False
         })
@@ -648,21 +669,67 @@ class ReverseProxy:
         await self.find4u_popen.wait()
         await self.http.aclose()
 
+def start_https_redirector():
+    redir_logger = logging.getLogger("make.redir")
+    
+    class RedirectHandler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            host = self.headers.get("Host", "localhost")
+
+            self.send_response(308)
+            self.send_header(
+                "Location",
+                f"https://{host}{self.path}"
+            )
+            self.end_headers()
+
+        do_POST = do_GET
+        do_PUT = do_GET
+        do_DELETE = do_GET
+        do_PATCH = do_GET
+        do_HEAD = do_GET
+
+        def log_message(self, fmt, *args):
+            redir_logger.info(fmt, *args)
+
+    try:
+        server = HTTPServer(("0.0.0.0", 80), RedirectHandler)
+
+        threading.Thread(
+            target=server.serve_forever,
+            daemon=True
+        ).start()
+
+        return server
+
+    except OSError as e:
+        logger.warning(
+            f"Couldn't start HTTP redirect server: {e}"
+        )
+        return None
+
 async def main():
     """Entry point."""
     logging.getLogger('uvicorn').setLevel(logging.INFO)
 
+    proto = "http"
+    if SSL_KEYFILE and SSL_CERTFILE:
+        proto += "s"
+    
+    port = int(
+        os.environ.get("PORT") or {"http": "80", "https": "443"}[proto]
+    )
+    
+    if proto == "https" and port == 443:
+        redir = start_https_redirector()
+    else:
+        redir = None
+    
     async with ReverseProxy() as app:
-        proto = {True: "https", False: "http"}[
-            bool(SSL_KEYFILE and SSL_CERTFILE)
-        ]
-        
-        port = int(
-            os.environ.get("PORT") or {"http": "80", "https": "443"}[proto]
-        )
-
         print()
         print(f"Listening on {proto}://localhost:{port}")
+        if redir:
+            print("Started redirect server on http://localhost")
         print(__doc__.split("\n", 2)[-1])
 
         config = uvicorn.Config(

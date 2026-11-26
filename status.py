@@ -39,7 +39,8 @@ class Status:
                 "checks": len(results),
                 "healthy": sum(results),
                 "unhealthy": len(results) - sum(results),
-                "success_rate": (sum(results) / len(results)) if results else None
+                "success_rate": \
+                    (sum(results) / len(results)) if results else None
             }
             for name, results in self.services.items()
         }
@@ -60,13 +61,16 @@ def create_app(status: Status):
     def headline_class_and_text():
         rate = status.success_rate()
         if rate is None:
-            return "sad", "Not all systems operational..."
+            return "wow", "Schrödinger's Status Page", \
+                   "Until a request is made, the system is simultaneously " \
+                   "fully operational and completely broken."
         elif rate >= 0.95:
-            return "happy", "All systems operational!"
+            return "happy", "All systems operational!", "Everything is fine!"
         elif rate >= 0.80:
-            return "pensive", "Most systems operational"
+            return "pensive", "Not so sure...", "You should probably be fine."
         else:
-            return "sad", "Not all systems operational..."
+            return "sad", "EVERYTHING IS BROKEN!", \
+                   "Escape while you still can!"
 
     app = Quart(__name__)
 
@@ -83,7 +87,7 @@ def create_app(status: Status):
     @app.route("/status")
     async def status_html():
         summary = status.service_summary()
-        headline_class, headline_text = headline_class_and_text()
+        headline_class, headline_text, headline_p = headline_class_and_text()
         html = textwrap.dedent("""\
         <!DOCTYPE html>
         <html>
@@ -112,6 +116,7 @@ def create_app(status: Status):
         h1.happy { color: green; }
         h1.pensive { color: orange; }
         h1.sad { color: red; }
+        h1.wow { color: purple; }
 
         div p {
           margin-block: .375rem;
@@ -188,6 +193,7 @@ def create_app(status: Status):
         
         <h1 class="{{headline_class}}">{{headline_text}} <a class="home" href="/"><img src="/static/logo.svg"></a></h1>
         
+        <p>{{headline_p}}</p>
         <p>Confused? See the docs <a href="/docs/user/status.html">here</a>.</p>
         <hr>
         <p><strong>Total uptime:</strong> 
@@ -241,7 +247,8 @@ def create_app(status: Status):
             limit=status.history_limit,
             uptime=status.uptime(),
             headline_class=headline_class,
-            headline_text=headline_text
+            headline_text=headline_text,
+            headline_p=headline_p
         )
 
     return app

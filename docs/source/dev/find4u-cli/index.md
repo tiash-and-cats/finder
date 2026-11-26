@@ -1,8 +1,16 @@
+```{warning}
+The Find4U CLI has been discontinued and is no longer maintained.
+
+More information is available <a href="/docs/dev/find4u-cli/deprecated.html">here</a>.
+```
+
 # Find4U CLI
 
 > **EPILEPSY WARNING:** The CLI can flicker. User discretion is advised. I am working to fix this.
 > The demo may appear more flickery than the actual CLI due to recording artifacts.
 > Please refrain from watching it if you have problems with that. I don't have money to pay a court case...
+>
+> **26.11.2026:** No, I am *not* going to fix this. The CLI is discontinued. Use with care!
 
 <script async id="asciicast-1257517" src="https://asciinema.org/a/1257517.js"></script>
 
@@ -58,6 +66,7 @@ Here's an example of a `find4u.config.json`:
 :maxdepth: 2
 :caption: Contents
 
+deprecated
 usage
 config/index
 ```

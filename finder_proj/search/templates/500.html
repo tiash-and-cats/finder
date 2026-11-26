@@ -13,11 +13,27 @@
         <div class="desc">
           <h2>Oops!</h2>
           <p>The cats knocked something over in the server room. We're cleaning up the mess. (HTTP Error 500 Server Error)</p>
-          <p><strong>Annoyed?</strong> That's okay. Take a deep breath. If you have a GitHub account, you can report this bug <a href="https://github.com/tiash-and-cats/finder/issues/new">here</a>.</p>
+          <p>
+            <strong>Annoyed?</strong> That's okay. Take a deep breath. 
+            <strong>REALLY annoyed?</strong> You can report this bug
+            <a 
+              id="error-report-link"
+              href="https://docs.google.com/forms/d/e/1FAIpQLScGi61zgSvsaZojSyZwrLO1KkDZoj5RlNeuZ3ZMiGiCmw-CIw/viewform?entry.1629393010="
+            >here</a>.
+          </p>
           <p><strong>Feeling lost?</strong> That's also fine. You can <a href="/">click here to get home</a>.</p>
         </div>
         <div class="attr">Image by <a href="https://pixabay.com/users/biancavandijk-9606149/?utm_source=link-attribution&utm_medium=referral&utm_campaign=image&utm_content=8702528">Bianca Van Dijk</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=image&utm_content=8702528">Pixabay</a></div>
       </div>
     </div>
   </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    const currentUrl = encodeURIComponent(window.location.href);
+    const linkElement = document.getElementById('error-report-link');
+    
+    linkElement.href += currentUrl;
+  </script>
 {% endblock %}
