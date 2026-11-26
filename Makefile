@@ -31,18 +31,6 @@ else
 # If the `env` directory doesn't exist, it creates a Python virtual
 # environment called `env`.
 #
-# If the `node_modules` directory doesn't exist, it executes
-# `'npm init --init-type module -y'` and installs `zod` and `commander.js`
-# for generating the docs for the Find4U CLI.
-#
-# If the `find4u/cli/node_modules` folder doesn't exist but
-# `find4u/cli/ink-app/src` does, it goes into `find4u/cli` and runs
-# `'npm install'`.
-#
-# If the `find4u/cli/ink-app/node_modules` folder doesn't exist but
-# `find4u/cli/ink-app/src` does, it goes into `find4u/cli/ink-app` and runs
-# `'npm install'`.
-#
 # If the `find4u/web/node_modules` folder doesn't exist, it goes into
 # `find4u/web` and runs `'npm install'`.
 #
@@ -55,11 +43,6 @@ deps:
 		echo installing Python deps; \
 		$(VENV_BIN)/pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu; \
 		$(VENV_BIN)/pip install $(if $(filter Windows_NT,$(OS)),winloop,uvloop); \
-	fi
-	@if [ ! -d node_modules ]; then \
-		echo installing JavaScript docs deps; \
-		npm init --init-type module -y; \
-		npm install --no-package-lock zod commander; \
 	fi
 	@if [ ! -d find4u/web/node_modules ]; then \
 		echo installing Find4U Web deps; \
