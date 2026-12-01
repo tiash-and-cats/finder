@@ -2,13 +2,16 @@
 
 h2 {
   font-weight: bold;
-  font-size: 1.375em;
+  font-size: 1.3em;
+  text-decoration: underline solid black 1px;
 }
 
 h4 {
   font-weight: bold;
   font-size: 1.125rem;
 }
+
+h6 { font-weight: bold; }
 
 .sphinxsidebarwrapper .search {
   margin-top: 0;
@@ -26,7 +29,7 @@ h4 {
 .body p:has(img) {
   display: inline-flex;
   justify-content: center;
-  img {
+  img {quotes
     width: 100%;
   }
 }

@@ -11,10 +11,10 @@ WORKDIR /app
 
 COPY --from=ghcr.io/techarohq/anubis:latest /ko-app/anubis /ko-app/anubis
 
-COPY . .
-
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY botPolicy.yaml /data/cfg/botPolicy.yaml
+
+COPY . .
 
 EXPOSE 80
 

@@ -103,11 +103,11 @@ openssl req -x509 -newkey rsa:4096 -nodes -keyout localhost-key.pem -out localho
 
 This will create `localhost-cert.pem` (the certificate) and `localhost-key.pem` (the private key).
 
-``` {warning}
+``` {note}
 `mkcert` certs are trusted only on your machine. Self‑signed OpenSSL certs will trigger browser warnings unless you add them to your trust store.
 ```
 
-``` {critical}
+``` {warning}
 DO NOT EVER REVEAL YOUR PRIVATE KEY!
 ```
 
@@ -148,7 +148,7 @@ The status page and status JSON API are built using Quart (an ASGI-native versio
 Running `make` runs `<path-to-venv-python>/python Makefile_run.py` (the exact path depends on your OS). `Makefile_run.py` is the actual code that runs the server. It starts the Find4U Next.js server and then uses `uvicorn` to serve a ASGI application. The application:
 
 - forwards all requests with the path starting with `find4u/` to the Next.js server running Find4U,
-- forwards all requests with the path starting with `docs/` to a [ServeStatic](https://archmonger.github.io/ServeStatic/latest/)[^1] ASGI application serving the docs,
+- forwards all requests with the path starting with `docs/` to a [ServeStatic](https://archmonger.github.io/ServeStatic/latest/) ASGI application serving the docs,
 - forwards all requests with the path starting with `status/` to the [status page](#status-page) Quart app,
 - and otherwise forwards requests to Finder's Django ASGI app.
 
@@ -179,5 +179,3 @@ This guide just touches the surface. You can get more information using:
 ```
 make help
 ```
-
-[^1]: ServeStatic is an ASGI-native fork of WhiteNoise.
