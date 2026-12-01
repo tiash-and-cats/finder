@@ -89,14 +89,10 @@ You'll need to figure things out on your own if you're deploying, but for develo
 mkcert localhost 127.0.0.1 ::1
 ```
 
-This will create `localhost+2.pem` (the certificate) and `localhost+2-key.pem` (the private key).
+This will create `localhost.pem` (the certificate) and `localhost-key.pem` (the private key).
 
 ``` {note}
-Be sure to run `mkcert -install` first!
-```
-
-``` {warning}
-DO NOT EVER REVEAL YOUR PRIVATE KEY!
+Be sure to run `mkcert -install` first! The filenames might also be a bit different (might be something like `localhost+2.pem`). Please use the actual filenames produced by `mkcert`.
 ```
 
 Or OpenSSL:
@@ -109,6 +105,10 @@ This will create `localhost-cert.pem` (the certificate) and `localhost-key.pem` 
 
 ``` {warning}
 `mkcert` certs are trusted only on your machine. Self‑signed OpenSSL certs will trigger browser warnings unless you add them to your trust store.
+```
+
+``` {critical}
+DO NOT EVER REVEAL YOUR PRIVATE KEY!
 ```
 
 #### Running the server with SSL/TLS
