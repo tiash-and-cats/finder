@@ -1,3 +1,5 @@
+# Increment this counter to simulate a change to the project for Docker: 1
+
 .DELETE_ON_ERROR:
 .DEFAULT_GOAL := run
 
@@ -5,6 +7,14 @@ ifeq ($(OS),Windows_NT)
 VENV_BIN=./env/Scripts
 else
 VENV_BIN=./env/bin
+endif
+
+USE_UV=
+
+ifneq ($(USE_UV),)
+OURPIP=python -m uv pip
+else
+OURPIP=pip
 endif
 
 ifneq ($(wildcard Makefile.secret),)
@@ -15,6 +25,9 @@ include Makefile.secret
 else
 $(warning No Makefile.secret detected. You can choose to create one using the Makefile.secret rule. Or you can make it yourself.)
 endif
+
+donothing:
+	@#
 
 # Shorthand help syntax
 +h=sentinel
@@ -34,21 +47,25 @@ else
 # If the `find4u/web/node_modules` folder doesn't exist, it goes into
 # `find4u/web` and runs `'npm install'`.
 #
-# :variables: SYS_PYTHON
+# Wanna use uv? Pass `USE_UV=1`.
+#
+# :variables: SYS_PYTHON USE_UV
 SYS_PYTHON=python
 deps:
+ifeq ($(filter $(MAKECMDGOALS),docker-deps),) # strange fix for erratic behaviour
 	@if [ ! -d env ]; then \
 		echo creating Python venv; \
 		$(SYS_PYTHON) -m venv env; \
 		echo installing Python deps; \
-		$(VENV_BIN)/pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu; \
-		$(VENV_BIN)/pip install $(if $(filter Windows_NT,$(OS)),winloop,uvloop); \
+		$(VENV_BIN)/$(OURPIP) install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu; \
+		$(VENV_BIN)/$(OURPIP) install $(if $(filter Windows_NT,$(OS)),winloop,uvloop); \
 	fi
 	@if [ ! -d find4u/web/node_modules ]; then \
 		echo installing Find4U Web deps; \
 		cd find4u/web; \
 		npm install; \
 	fi
+endif
 
 # Migrate Finder database.
 build-finder-db:
@@ -75,12 +92,10 @@ build-finder_buildinfo:
 
 # Build all static files and migrate Finder database.
 #
-# NOTE: This rule uses `'make deps'` to install dependencies before running.
-#
 # This runs `'make build-finder-db'`, `'make build-finder-static'`,
 # `'make build-find4u'`, `'make build-docs'`, and 
 # `'make build-finder_buildinfo'`.
-build: deps build-finder-db build-finder-static build-find4u build-docs build-finder_buildinfo
+build: build-finder-db build-finder-static build-find4u build-docs build-finder_buildinfo
 
 # Start the production server.
 #
@@ -146,7 +161,7 @@ build: deps build-finder-db build-finder-static build-find4u build-docs build-fi
 PORT=
 LOGGING_LEVEL=
 USE_ASYNCIO_LOOP=
-run: deps
+run:
 	@if [ ! -f Makefile.secret ]; then \
 		echo "No Makefile.secret found: run make Makefile.secret"; \
 		exit 1; \
@@ -181,6 +196,19 @@ docker-build:
 docker-run:
 	@docker run -p 80:80 -e OPENROUTER_KEY='$(OPENROUTER_KEY)' -e DJANGO_SECRET_KEY=$(DJANGO_SECRET_KEY) $(DOCKER_IMAGE_NAME)
 
+# Installs dependencies inside containers / CI.
+#
+# Unlike 'deps', this uses npm ci instead of npm install and
+# therefore requires package-lock.json to be present and in sync.
+#
+# Wanna use uv? Pass `USE_UV=1`.
+#
+# :variables: USE_UV
+docker-deps:
+	$(VENV_BIN)/$(OURPIP) install $(if $(USE_UV),--index-strategy unsafe-best-match,) -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+	$(VENV_BIN)/$(OURPIP) install $(if $(filter Windows_NT,$(OS)),winloop,uvloop)
+	cd find4u/web && npm ci
+
 # Show help.
 #
 # The simplest usage of this rule is using the `'+h='` flag on another
@@ -212,8 +240,12 @@ help:
 # DO NOT use `'pip freeze > requirements.txt'`: it will include either 
 # winloop or uvloop in the output, and depending on the next contributor's
 # system, it could break. Use this instead.
+#
+# Wanna use uv? Pass `USE_UV=1`.
+#
+# :variables: USE_UV
 freeze:
-	$(VENV_BIN)/pip freeze --exclude winloop --exclude uvloop > requirements.txt
+	$(VENV_BIN)/$(OURPIP) freeze --exclude winloop --exclude uvloop > requirements.txt
 
-.PHONY: deps run finder find4u help docker-build docker-run
+.PHONY: build-finder-db build-finder-static build-docs build run docker-build docker-run docker-deps help freeze donothing
 endif

@@ -8,7 +8,6 @@ __pycache__
 finder_buildinfo.py
 
 node_modules
-package*.json
 
 *.secret
 *.pem
