@@ -319,7 +319,7 @@ class ReverseProxy:
         logger.debug("Starting Next.js")
 
         self.find4u_popen = await asyncio.create_subprocess_exec(
-            shutil.which("npx"), "next", "start",
+            shutil.which(os.getenv("OURNPX")), "next", "start",
             cwd="./find4u/web",
             stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE,

@@ -10,11 +10,20 @@ VENV_BIN=./env/bin
 endif
 
 USE_UV=
+USE_BUN=
 
 ifneq ($(USE_UV),)
 OURPIP=python -m uv pip
 else
 OURPIP=pip
+endif
+
+ifneq ($(USE_BUN),)
+export OURNPX=bunx
+export OURNPM=bun
+else
+export OURNPX=npx
+export OURNPM=npm
 endif
 
 ifneq ($(wildcard Makefile.secret),)
@@ -63,7 +72,7 @@ ifeq ($(filter $(MAKECMDGOALS),docker-deps),) # strange fix for erratic behaviou
 	@if [ ! -d find4u/web/node_modules ]; then \
 		echo installing Find4U Web deps; \
 		cd find4u/web; \
-		npm install; \
+		$(OURNPM) install; \
 	fi
 endif
 
@@ -77,7 +86,7 @@ build-finder-static:
 
 # Build Find4U static files.
 build-find4u:
-	cd find4u/web && npm run build
+	cd find4u/web && $(OURNPM) run build
 
 # Build documentation.
 build-docs:
@@ -166,9 +175,9 @@ run:
 		echo "No Makefile.secret found: run make Makefile.secret"; \
 		exit 1; \
 	fi
-	@# Run the Python runner
-	LOGGING_LEVEL=$(LOGGING_LEVEL) PORT=$(PORT) USE_ASYNCIO_LOOP=$(USE_ASYNCIO_LOOP) \
-	SSL_KEYFILE=$(SSL_KEYFILE) SSL_CERTFILE=$(SSL_CERTFILE) $(VENV_BIN)/python Makefile_run.py
+	
+	@# Exported variables automatically exposed as environment variables!
+	$(VENV_BIN)/python Makefile_run.py
 
 # Interactively creates a Makefile.secret file.
 #
@@ -194,7 +203,7 @@ docker-build:
 #
 # :variables: DOCKER_IMAGE_NAME
 docker-run:
-	@docker run -p 80:80 -e OPENROUTER_KEY='$(OPENROUTER_KEY)' -e DJANGO_SECRET_KEY=$(DJANGO_SECRET_KEY) $(DOCKER_IMAGE_NAME)
+	@docker run --rm -p 80:80 -e OPENROUTER_KEY='$(OPENROUTER_KEY)' -e DJANGO_SECRET_KEY=$(DJANGO_SECRET_KEY) $(DOCKER_IMAGE_NAME)
 
 # Installs dependencies inside containers / CI.
 #
@@ -207,7 +216,7 @@ docker-run:
 docker-deps:
 	$(VENV_BIN)/$(OURPIP) install $(if $(USE_UV),--index-strategy unsafe-best-match,) -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
 	$(VENV_BIN)/$(OURPIP) install $(if $(filter Windows_NT,$(OS)),winloop,uvloop)
-	cd find4u/web && npm ci
+	cd find4u/web && $(OURNPM) ci
 
 # Show help.
 #

@@ -2,10 +2,9 @@
 FROM python:3.15-slim AS finder-base
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y build-essential curl make supervisor \
-    && curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \
-    && apt-get install -y nodejs \
-    && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y build-essential curl make supervisor unzip
+RUN curl -fsSL https://bun.sh/install | bash
+ENV PATH="/root/.bun/bin:${PATH}"
 
 FROM finder-base
 WORKDIR /app
@@ -24,7 +23,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     ./env/bin/pip install uv
 
 RUN --mount=type=cache,target=/root/.cache/uv \
-    --mount=type=cache,target=/root/.npm \
-    make docker-deps build USE_UV=1 SHELL=bash
+    --mount=type=cache,target=/root/.bun/install/cache \
+    make docker-deps build USE_UV=1 USE_BUN=1 SHELL=bash
 
 CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
